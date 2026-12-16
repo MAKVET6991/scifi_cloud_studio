@@ -24,7 +24,9 @@ jobs:
         run: |
           python -c 'import os,base64,json; c=base64.b64decode(os.environ["YT_CLIENT_B64"]); json.loads(c); open("client_secret.json","wb").write(c)'
           python -c 'import os,base64,json; t=base64.b64decode(os.environ["YT_TOKEN_B64"]); json.loads(t); open("token.json","wb").write(t)'
-      - name: Produce & Publish Episode to YouTube
+      - name: Produce & Publish Episode to YouTube and TikTok
+        env:
+          TIKTOK_WEBHOOK_URL: ${{ secrets.TIKTOK_WEBHOOK_URL }}
         run: python infinite_multi_genre_factory.py
       - name: Save Episode Counter State
         run: |
