@@ -231,7 +231,7 @@ async def produce_next_infinite_episode():
             if not up.startswith("http"):
                 r2 = subprocess.check_output(["curl", "-s", "-F", f"file=@{out_file}", "https://" + "tmpfiles." + "org/api/v1/upload"], timeout=60).decode()
                 up = json.loads(r2)["data"]["url"].replace("tmpfiles.org/", "tmpfiles.org/dl/")
-            pl = json.dumps({"title": yt_title, "description": yt_desc, "video_url": up, "youtube_id": vid_id}).encode("utf-8")
+            pl = json.dumps({"title": yt_title, "description": yt_desc, "video_url": up, "episode": ep_num}).encode("utf-8")
             ans = urllib.request.urlopen(urllib.request.Request(h_url, data=pl, headers={"Content-Type": "application/json", "User-Agent": "SciFiBot/4.0"}), timeout=25).read().decode()
             print("TIKTOK_WEBHOOK_SENT_OK:", ans, up)
     except Exception as ex:
@@ -244,4 +244,5 @@ async def produce_next_infinite_episode():
 
 if __name__ == "__main__":
     asyncio.run(produce_next_infinite_episode())
+
 
