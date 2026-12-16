@@ -1,0 +1,32 @@
+﻿name: Cloud Auto YouTube Publisher (24/7)
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+jobs:
+  produce-and-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install Studio Dependencies
+        run: pip install edge-tts moviepy pillow imageio-ffmpeg google-api-python-client google-auth-oauthlib google-auth-httplib2
+      - name: Restore YouTube Credentials from Secrets
+        env:
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_TOKEN_JSON: ${{ secrets.YT_TOKEN_JSON }}
+        run: |
+          echo "$YT_CLIENT_SECRET" > client_secret.json
+          echo "$YT_TOKEN_JSON" > token.json
+      - name: Produce & Publish Episode to YouTube
+        run: python infinite_multi_genre_factory.py
+      - name: Save Episode Counter State
+        run: |
+          git config user.name "SciFi Cloud Bot"
+          git config user.email "bot@malikanasholdings.local"
+          git add infinite_state.json
+          git commit -m "chore: update published episode counter" || exit 0
+          git push
