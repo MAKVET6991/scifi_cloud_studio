@@ -225,14 +225,12 @@ async def produce_next_infinite_episode():
     try:
         import subprocess
         h_url = os.environ.get("TIKTOK_WEBHOOK_URL", "").strip()
-        print("CHECKING_TIKTOK_HOOK:", bool(h_url))
         if h_url and os.path.exists(out_file):
-            up = subprocess.check_output(["curl", "-s", "-F", "reqtype=fileupload", "-F", "time=24h", "-F", f"fileToUpload=@{out_file}", "https://" + "litterbox.catbox." + "moe/resources/internals/api.php"], timeout=60).decode().strip()
-            if not up.startswith("http"):
-                r2 = subprocess.check_output(["curl", "-s", "-F", f"file=@{out_file}", "https://" + "tmpfiles." + "org/api/v1/upload"], timeout=60).decode()
-                up = json.loads(r2)["data"]["url"].replace("tmpfiles.org/", "tmpfiles.org/dl/")
+            tag_name = f"vid-{ep_num}"
+            subprocess.run(["gh", "release", "create", tag_name, out_file, "--repo", "MAKVET6991/scifi-media-cdn", "--title", f"Ep {ep_num}", "--notes", "Public MP4"], check=True)
+            up = "https://" + f"github.com{tag_name}/{out_file}"
             pl = json.dumps({"title": yt_title, "description": yt_desc, "video_url": up, "episode": ep_num}).encode("utf-8")
-            ans = urllib.request.urlopen(urllib.request.Request(h_url, data=pl, headers={"Content-Type": "application/json", "User-Agent": "SciFiBot/4.0"}), timeout=25).read().decode()
+            ans = urllib.request.urlopen(urllib.request.Request(h_url, data=pl, headers={"Content-Type": "application/json", "User-Agent": "SciFiBot/5.0"}), timeout=25).read().decode()
             print("TIKTOK_WEBHOOK_SENT_OK:", ans, up)
     except Exception as ex:
         print("TIKTOK_WEBHOOK_ERR:", ex)
