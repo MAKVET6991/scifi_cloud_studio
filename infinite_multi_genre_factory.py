@@ -252,8 +252,15 @@ async def produce_next_infinite_episode():
         render_scene(ep_num, i, genre, narration, img_prompt, img_path)
         audio = AudioFileClip(mp3_path)
         dur = audio.duration + 0.55
-        clip = ImageClip(img_path)
-        clip = clip.with_duration(dur) if hasattr(clip, "with_duration") else clip.set_duration(dur)
+        base_clip = ImageClip(img_path)
+        base_clip = base_clip.with_duration(dur) if hasattr(base_clip, "with_duration") else base_clip.set_duration(dur)
+        # Add continuous cinematic camera zoom-in motion (1.0x -> 1.14x)
+        if hasattr(base_clip, "resized"):
+            clip = base_clip.resized(lambda t: 1.0 + 0.14 * (t / max(dur, 0.1)))
+        elif hasattr(base_clip, "resize"):
+            clip = base_clip.resize(lambda t: 1.0 + 0.14 * (t / max(dur, 0.1)))
+        else:
+            clip = base_clip
         clip = clip.with_audio(audio) if hasattr(clip, "with_audio") else clip.set_audio(audio)
         clips.append(clip)
 
