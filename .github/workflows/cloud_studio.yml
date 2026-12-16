@@ -27,6 +27,7 @@ jobs:
       - name: Produce & Publish Episode to YouTube and TikTok
         env:
           TIKTOK_WEBHOOK_URL: ${{ secrets.TIKTOK_WEBHOOK_URL }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python infinite_multi_genre_factory.py
       - name: Save Episode Counter State
         run: |
