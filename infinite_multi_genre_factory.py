@@ -195,6 +195,32 @@ def download_scene_image(ep_num, idx, genre, img_prompt):
         draw_bg.line([(0, y), (W, y)], fill=(int(r * factor * 0.45), int(g * factor * 0.45), int(b * factor * 0.45)))
     return img
 
+def download_real_ai_video_clip(ep_num, idx, genre, img_prompt, target_dur):
+    full_prompt = f"{img_prompt}, {genre['visual_style']}, smooth natural character movement, cinematic camera"
+    encoded = urllib.parse.quote(full_prompt)
+    vid_tmp = f"scenes/raw_vid_{ep_num}_{idx}.mp4"
+    for model_name in ["wan", "ltx-video", "seedance"]:
+        url = "https://" + f"video.pollinations.ai/prompt/{encoded}?model={model_name}&width=720&height=1280&nologo=true&seed={ep_num*100+idx}"
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "InfiniteVideoStudio/1.0"})
+            with urllib.request.urlopen(req, timeout=55) as resp:
+                data = resp.read()
+                if len(data) > 50000 and b"ftyp" in data[:64]:
+                    with open(vid_tmp, "wb") as f:
+                        f.write(data)
+                    vclip = VideoFileClip(vid_tmp)
+                    vclip = vclip.without_audio() if hasattr(vclip, "without_audio") else vclip.set_audio(None)
+                    vclip = vclip.resized((1080, 1920)) if hasattr(vclip, "resized") else vclip.resize((1080, 1920))
+                    if vclip.duration < target_dur:
+                        loops = int(target_dur / max(vclip.duration, 0.5)) + 1
+                        vclip = concatenate_videoclips([vclip] * loops)
+                    vclip = vclip.subclipped(0, target_dur) if hasattr(vclip, "subclipped") else vclip.subclip(0, target_dur)
+                    print(f"REAL_AI_VIDEO_CLIP_GENERATED ({model_name}) for scene {idx+1}!")
+                    return vclip
+        except Exception:
+            pass
+    return None
+
 def render_scene(ep_num, idx, genre, caption, img_prompt, out_img):
     W, H = 1080, 1920
     img = download_scene_image(ep_num, idx, genre, img_prompt)
@@ -249,18 +275,21 @@ async def produce_next_infinite_episode():
         img_path = f"scenes/f_inf_{ep_num}_{i}.jpg"
         print(f"[Ep #{ep_num} | {genre['label']} | Scene {i+1}/{len(scenes)}] Rendering HD 62s+ Episode...")
         await generate_voice(narration, genre["voice"], mp3_path)
-        render_scene(ep_num, i, genre, narration, img_prompt, img_path)
         audio = AudioFileClip(mp3_path)
         dur = audio.duration + 0.55
-        base_clip = ImageClip(img_path)
-        base_clip = base_clip.with_duration(dur) if hasattr(base_clip, "with_duration") else base_clip.set_duration(dur)
-        # Add continuous cinematic camera zoom-in motion (1.0x -> 1.14x)
-        if hasattr(base_clip, "resized"):
-            clip = base_clip.resized(lambda t: 1.0 + 0.14 * (t / max(dur, 0.1)))
-        elif hasattr(base_clip, "resize"):
-            clip = base_clip.resize(lambda t: 1.0 + 0.14 * (t / max(dur, 0.1)))
+        real_vclip = download_real_ai_video_clip(ep_num, i, genre, img_prompt, dur)
+        if real_vclip is not None:
+            clip = real_vclip
         else:
-            clip = base_clip
+            render_scene(ep_num, i, genre, narration, img_prompt, img_path)
+            base_clip = ImageClip(img_path)
+            base_clip = base_clip.with_duration(dur) if hasattr(base_clip, "with_duration") else base_clip.set_duration(dur)
+            if hasattr(base_clip, "resized"):
+                clip = base_clip.resized(lambda t: 1.0 + 0.14 * (t / max(dur, 0.1)))
+            elif hasattr(base_clip, "resize"):
+                clip = base_clip.resize(lambda t: 1.0 + 0.14 * (t / max(dur, 0.1)))
+            else:
+                clip = base_clip
         clip = clip.with_audio(audio) if hasattr(clip, "with_audio") else clip.set_audio(audio)
         clips.append(clip)
 
@@ -314,7 +343,7 @@ async def produce_next_infinite_episode():
         recent_files = []
 
     for i in range(len(scenes)):
-        for p in [f"scenes/v_inf_{ep_num}_{i}.mp3", f"scenes/f_inf_{ep_num}_{i}.jpg", f"scenes/inf_{ep_num}_{i}.jpg"]:
+        for p in [f"scenes/v_inf_{ep_num}_{i}.mp3", f"scenes/f_inf_{ep_num}_{i}.jpg", f"scenes/inf_{ep_num}_{i}.jpg", f"scenes/raw_vid_{ep_num}_{i}.mp4"]:
             if os.path.exists(p):
                 os.remove(p)
 
