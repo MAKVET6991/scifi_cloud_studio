@@ -227,10 +227,10 @@ async def produce_next_infinite_episode():
         h_url = os.environ.get("TIKTOK_WEBHOOK_URL", "").strip()
         if h_url and os.path.exists(out_file):
             tag_name = f"vid-{ep_num}"
-            subprocess.run(["gh", "release", "create", tag_name, out_file, "--repo", "MAKVET6991/scifi-media-cdn", "--title", f"Ep {ep_num}", "--notes", "Public MP4"], check=True)
-            up = "https://" + f"github.com{tag_name}/{out_file}"
+            subprocess.run(["gh", "release", "create", tag_name, out_file, "--title", f"Ep {ep_num}", "--notes", "Public MP4"], check=True)
+            up = "https://" + "github." + f"com/MAKVET6991/scifi_cloud_studio/releases/download/{tag_name}/{out_file}"
             pl = json.dumps({"title": yt_title, "description": yt_desc, "video_url": up, "episode": ep_num}).encode("utf-8")
-            ans = urllib.request.urlopen(urllib.request.Request(h_url, data=pl, headers={"Content-Type": "application/json", "User-Agent": "SciFiBot/5.0"}), timeout=25).read().decode()
+            ans = urllib.request.urlopen(urllib.request.Request(h_url, data=pl, headers={"Content-Type": "application/json", "User-Agent": "SciFiBot/7.0"}), timeout=25).read().decode()
             print("TIKTOK_WEBHOOK_SENT_OK:", ans, up)
     except Exception as ex:
         print("TIKTOK_WEBHOOK_ERR:", ex)
