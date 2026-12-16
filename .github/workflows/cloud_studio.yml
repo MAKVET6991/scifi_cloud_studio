@@ -19,11 +19,11 @@ jobs:
         run: pip install edge-tts moviepy pillow imageio-ffmpeg google-api-python-client google-auth-oauthlib google-auth-httplib2
       - name: Restore YouTube Credentials Safely
         env:
-          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
-          YT_TOKEN_JSON: ${{ secrets.YT_TOKEN_JSON }}
+          YT_CLIENT_B64: ${{ secrets.YT_CLIENT_B64 }}
+          YT_TOKEN_B64: ${{ secrets.YT_TOKEN_B64 }}
         run: |
-          python -c 'import os; open("client_secret.json","w",encoding="utf-8").write(os.environ["YT_CLIENT_SECRET"])'
-          python -c 'import os; open("token.json","w",encoding="utf-8").write(os.environ["YT_TOKEN_JSON"])'
+          python -c 'import os,base64,json; c=base64.b64decode(os.environ["YT_CLIENT_B64"]); json.loads(c); open("client_secret.json","wb").write(c)'
+          python -c 'import os,base64,json; t=base64.b64decode(os.environ["YT_TOKEN_B64"]); json.loads(t); open("token.json","wb").write(t)'
       - name: Produce & Publish Episode to YouTube
         run: python infinite_multi_genre_factory.py
       - name: Save Episode Counter State
